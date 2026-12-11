@@ -18,9 +18,10 @@ export const TodolistItem = ({ todolist }: Props) => {
   }
 
   return (
-    <div>
+    // <div inert={todolist.entityStatus === "loading"}>
+    <div inert={todolist.entityStatus === "loading"}>
       <TodolistTitle todolist={todolist} />
-      <CreateItemForm onCreateItem={createTask} />
+      <CreateItemForm onCreateItem={createTask} disabled={todolist.entityStatus === "loading"} />
       <Tasks todolist={todolist} />
       <FilterButtons todolist={todolist} />
     </div>

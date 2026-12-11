@@ -1,15 +1,16 @@
 import { setAppStatusAC } from "@/app/app-slice"
-import { createAppSlice } from "@/common/utils"
+import { catchError, createAppSlice } from "@/common/utils"
 import { todolistsApi } from "@/features/todolists/api/todolistsApi"
 import type { Todolist } from "@/features/todolists/api/todolistsApi.types"
+import { RequestStatus } from "@/common/types"
 
 export const todolistsSlice = createAppSlice({
   name: "todolists",
   initialState: [] as DomainTodolist[],
   selectors: {
-    selectTodolists: (state) => state
+    selectTodolists: (state) => state,
   },
-  reducers: create => ({
+  reducers: (create) => ({
     fetchTodolistsTC: create.asyncThunk(
       async (_, { dispatch, rejectWithValue }) => {
         try {
@@ -25,10 +26,10 @@ export const todolistsSlice = createAppSlice({
       {
         fulfilled: (state, action) => {
           action.payload?.todolists.forEach((tl) => {
-            state.push({ ...tl, filter: "all" })
+            state.push({ ...tl, filter: "all", entityStatus: "idle" })
           })
-        }
-      }
+        },
+      },
     ),
     createTodolistTC: create.asyncThunk(
       async (title: string, { dispatch, rejectWithValue }) => {
@@ -38,24 +39,29 @@ export const todolistsSlice = createAppSlice({
           dispatch(setAppStatusAC({ status: "succeeded" }))
           return { todolist }
         } catch (error) {
-          dispatch(setAppStatusAC({ status: "failed" }))
+          catchError(error, dispatch)
+          // dispatch(setAppErrorAC({ error: error.response?.data?.errors?.[0]?.detail }))
+          // dispatch(setAppErrorAC({ error: error.response?.data?.errors?.[0]?.detail || error.message }))
+          // dispatch(setAppStatusAC({ status: "failed" }))
           return rejectWithValue(null)
         }
       },
       {
         fulfilled: (state, action) => {
-          state.unshift({ ...action.payload.todolist, filter: "all" })
-        }
-      }
+          state.unshift({ ...action.payload.todolist, filter: "all", entityStatus: "idle" })
+        },
+      },
     ),
     deleteTodolistTC: create.asyncThunk(
       async (id: string, { dispatch, rejectWithValue }) => {
         try {
           dispatch(setAppStatusAC({ status: "loading" }))
+          dispatch(changeTodolistEntityStatusAC({ id, entityStatus: "loading" }))
           await todolistsApi.deleteTodolist(id)
           dispatch(setAppStatusAC({ status: "succeeded" }))
           return { id }
         } catch (error) {
+          dispatch(changeTodolistEntityStatusAC({ id, entityStatus: "failed" }))
           dispatch(setAppStatusAC({ status: "failed" }))
           return rejectWithValue(null)
         }
@@ -66,8 +72,8 @@ export const todolistsSlice = createAppSlice({
           if (index !== -1) {
             state.splice(index, 1)
           }
-        }
-      }
+        },
+      },
     ),
     changeTodolistTitleTC: create.asyncThunk(
       async (payload: { id: string; title: string }, { dispatch, rejectWithValue }) => {
@@ -87,18 +93,22 @@ export const todolistsSlice = createAppSlice({
           if (index !== -1) {
             state[index].title = action.payload.title
           }
-        }
-      }
+        },
+      },
     ),
-    changeTodolistFilterAC: create.reducer<{ id: string; filter: FilterValues }>(
-      (state, action) => {
-        const todolist = state.find(todolist => todolist.id === action.payload.id)
-        if (todolist) {
-          todolist.filter = action.payload.filter
-        }
+    changeTodolistFilterAC: create.reducer<{ id: string; filter: FilterValues }>((state, action) => {
+      const todolist = state.find((todolist) => todolist.id === action.payload.id)
+      if (todolist) {
+        todolist.filter = action.payload.filter
       }
-    )
-  })
+    }),
+    changeTodolistEntityStatusAC: create.reducer<{ id: string; entityStatus: RequestStatus }>((state, action) => {
+      const todolist = state.find((todolist) => todolist.id === action.payload.id)
+      if (todolist) {
+        todolist.entityStatus = action.payload.entityStatus
+      }
+    }),
+  }),
 })
 
 export const { selectTodolists } = todolistsSlice.selectors
@@ -107,12 +117,14 @@ export const {
   createTodolistTC,
   deleteTodolistTC,
   changeTodolistTitleTC,
-  changeTodolistFilterAC
+  changeTodolistFilterAC,
+  changeTodolistEntityStatusAC,
 } = todolistsSlice.actions
 export const todolistsReducer = todolistsSlice.reducer
 
 export type DomainTodolist = Todolist & {
   filter: FilterValues
+  entityStatus: RequestStatus
 }
 
 export type FilterValues = "all" | "active" | "completed"
