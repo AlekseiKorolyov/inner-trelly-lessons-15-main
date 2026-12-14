@@ -19,7 +19,8 @@ export const todolistsSlice = createAppSlice({
           dispatch(setAppStatusAC({ status: "succeeded" }))
           return { todolists }
         } catch (error) {
-          dispatch(setAppStatusAC({ status: "failed" }))
+          catchError(error, dispatch)
+          // dispatch(setAppStatusAC({ status: "failed" }))
           return rejectWithValue(null)
         }
       },
@@ -61,8 +62,9 @@ export const todolistsSlice = createAppSlice({
           dispatch(setAppStatusAC({ status: "succeeded" }))
           return { id }
         } catch (error) {
-          dispatch(changeTodolistEntityStatusAC({ id, entityStatus: "failed" }))
-          dispatch(setAppStatusAC({ status: "failed" }))
+          catchError(error, dispatch)
+          // dispatch(changeTodolistEntityStatusAC({ id, entityStatus: "failed" }))
+          // dispatch(setAppStatusAC({ status: "failed" }))
           return rejectWithValue(null)
         }
       },
@@ -83,7 +85,8 @@ export const todolistsSlice = createAppSlice({
           dispatch(setAppStatusAC({ status: "succeeded" }))
           return payload
         } catch (error) {
-          dispatch(setAppStatusAC({ status: "failed" }))
+          catchError(error, dispatch)
+          // dispatch(setAppStatusAC({ status: "failed" }))
           return rejectWithValue(null)
         }
       },
